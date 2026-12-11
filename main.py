@@ -1,7 +1,9 @@
 """64-Maze Blitz: fastest exact shortest-path solver for grid mazes.
 
-Reads T mazes from stdin, writes one line per maze to stdout: the minimum
-number of 4-directional steps from 'S' to 'E', or -1 if unreachable.
+Reads one batch of mazes from /input/<id>.in and writes one line per maze
+to /output/<id>.out: the minimum number of 4-directional steps from 'S'
+to 'E', or -1 if unreachable. (Grading closes stdin and never reads
+stdout, so file I/O is mandatory.)
 
 Two engines, picked per maze by a cheap statistic (wall count, C-level):
 
@@ -24,7 +26,7 @@ uses C-level primitives (bytes.split / translate / count / find,
 int(bitstring, 2)) and avoids per-cell Python overhead where possible.
 """
 
-import sys
+import os
 
 # row bytes -> bitmask chars: '.'/'S'/'E' -> '1', '#' -> '0'
 _BIT_TABLE = bytes.maketrans(b'.SE#', b'1110')
@@ -120,7 +122,14 @@ def _bitset_bfs(open_mask, R, C, si, ei):
 
 
 def solve() -> None:
-    data = sys.stdin.buffer.read().split()
+    # File I/O only: grading reads /input/<id>.in and expects
+    # /output/<id>.out; stdin is closed and stdout is never read.
+    names = sorted(f for f in os.listdir('/input') if f.endswith('.in'))
+    if not names:
+        return
+    in_name = names[0]
+    with open('/input/' + in_name, 'rb') as fh:
+        data = fh.read().split()
     if not data:
         return
     t = int(data[0])
@@ -165,7 +174,10 @@ def solve() -> None:
             ans = _cell_bfs(grid, s, e, W)
         out.append(str(ans))
 
-    sys.stdout.write('\n'.join(out) + '\n')
+    os.makedirs('/output', exist_ok=True)
+    out_name = in_name[:-3] + '.out'
+    with open('/output/' + out_name, 'wb') as fh:
+        fh.write(('\n'.join(out) + '\n').encode())
 
 
 if __name__ == '__main__':
